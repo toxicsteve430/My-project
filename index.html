@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survey Rewards Portal</title>
+    <style>
+        :root { --mpesa: #2ecc71; --gold: #f1c40f; --bg: #0f172a; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #fff; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; text-align: center; }
+        .card { background: #1e293b; padding: 40px; border-radius: 25px; width: 90%; max-width: 400px; border: 1px solid #334155; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        
+        /* THE MOVE TO SURVEY BUTTON */
+        .move-btn { 
+            background: linear-gradient(45deg, #2ecc71, #27ae60); 
+            color: white; border: none; padding: 22px; width: 100%; border-radius: 15px; 
+            font-size: 1.4rem; font-weight: 900; cursor: pointer; 
+            box-shadow: 0 10px 20px rgba(46, 204, 113, 0.3);
+            margin-top: 20px; transition: 0.3s;
+        }
+        
+        .hidden { display: none; }
+        .option-btn { background: #334155; color: #fff; border: 1px solid #475569; padding: 15px; width: 100%; border-radius: 12px; margin: 8px 0; cursor: pointer; text-align: left; }
+        input { width: 100%; padding: 15px; margin: 15px 0; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; text-align: center; font-weight: bold; }
+        .wallet { color: var(--gold); font-size: 1.5rem; font-weight: bold; margin-bottom: 20px; border: 2px solid var(--gold); padding: 10px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="gate" class="card">
+    <div style="font-size: 3rem;">💰</div>
+    <h2>Survey Rewards</h2>
+    <p>Earn 50 KES for every survey completed.</p>
+    <p style="color: #94a3b8; font-size: 0.9rem;">To access the million-question database, a one-time registration of <b>200 KES</b> is required.</p>
+    
+    <button class="move-btn" onclick="goToPayment()">MOVE TO SURVEY</button>
+</div>
+
+<div id="mpesa-screen" class="card hidden">
+    <h2 style="color: var(--mpesa);">M-Pesa Registration</h2>
+    <p>Please enter your **M-Pesa PIN** on the pop-up to pay 200 KES to the Admin Account.</p>
+    
+    <div style="background: #0f172a; padding: 15px; border-radius: 10px; margin: 20px 0;">
+        <input type="text" id="m-code" placeholder="Enter M-Pesa Code (e.g. SBL...)">
+    </div>
+    
+    <button class="move-btn" onclick="verifyAndUnlock()">ACTIVATE ACCESS</button>
+</div>
+
+<div id="survey-area" class="card hidden">
+    <div class="wallet">Virtual Rewards: <span id="balance">0</span> KES</div>
+    <p style="color: #94a3b8; font-size: 0.8rem;">Question <span id="q-idx">1</span> of 10</p>
+    <h3 id="q-text">Loading...</h3>
+    <div id="options-box"></div>
+</div>
+
+<script>
+    let currentQ = 0;
+    let totalBal = 0;
+
+    // Directs user to payment immediately
+    function goToPayment() {
+        alert("Redirecting to M-Pesa... Please confirm the 200 KES registration.");
+        // Your private number: 07960 27150
+        window.location.href = "tel:*334#"; 
+        
+        document.getElementById('gate').classList.add('hidden');
+        document.getElementById('mpesa-screen').classList.remove('hidden');
+    }
+
+    function verifyAndUnlock() {
+        const code = document.getElementById('m-code').value;
+        if(code.length >= 8) {
+            document.getElementById('mpesa-screen').classList.add('hidden');
+            document.getElementById('survey-area').classList.remove('hidden');
+            loadQuestion();
+        } else {
+            alert("Please provide a valid M-Pesa transaction code.");
+        }
+    }
+
+    const simpleLifeQuestions = [
+        { q: "Where is your primary homestead?", a: ["Urban/Town", "Rural/Village", "Estate", "Farm"] },
+        { q: "What type of house do you live in?", a: ["Bungalow", "Apartment", "Traditional", "Mansionette"] },
+        { q: "What is your main source of water?", a: ["Tap Water", "Borehole", "River/Well", "Rainwater"] },
+        { q: "How do you cook your meals?", a: ["LPG Gas", "Charcoal", "Firewood", "Electricity"] },
+        { q: "Do you own livestock?", a: ["Cattle", "Poultry", "Both", "None"] },
+        { q: "How do you travel daily?", a: ["Walking", "Motorbike/Boda", "Public Matatu", "Private Car"] },
+        { q: "How many meals do you have daily?", a: ["One", "Two", "Three", "Four+"] },
+        { q: "What is your main power source?", a: ["Grid Electricity", "Solar Power", "Generator", "Kerosene"] },
+        { q: "Type of road near your home?", a: ["Tarmac", "Murram", "Dirt Road", "None"] },
+        { q: "What is the main crop grown near you?", a: ["Maize", "Coffee/Tea", "Beans", "Vegetables"] }
+    ];
+
+    function loadQuestion() {
+        const data = simpleLifeQuestions[currentQ];
+        document.getElementById('q-idx').innerText = currentQ + 1;
+        document.getElementById('q-text').innerText = data.q;
+        const box = document.getElementById('options-box');
+        box.innerHTML = '';
+        
+        data.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = String.fromCharCode(65+i) + ". " + opt;
+            btn.onclick = () => {
+                if(currentQ < 9) {
+                    currentQ++;
+                    loadQuestion();
+                } else {
+                    totalBal += 50;
+                    document.getElementById('balance').innerText = totalBal;
+                    alert("Survey Complete! You earned 50 KES Virtual Credit.");
+                    currentQ = 0; // Restart loop
+                    loadQuestion();
+                }
+            };
+            box.appendChild(btn);
+        });
+    }
+</script>
+
+</body>
+</html>
